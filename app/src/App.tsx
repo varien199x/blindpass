@@ -196,7 +196,7 @@ export function App() {
       const log = await engineRef.current.redeemAtSite(
         site,
         corrupted,
-        '401 Tampered Signature Rejected',
+        '401 · Tamper rejected',
       );
       setVerifierLogs((prev) => [log, ...prev]);
       setMetrics({ ...engineRef.current.metrics });
@@ -217,22 +217,24 @@ export function App() {
   }
 
   return (
-    <div className="shell">
-      <header className="topbar">
-        <div className="brand">
-          <svg className="mark" viewBox="0 0 28 28" aria-hidden="true">
-            <rect x="2" y="5" width="24" height="18" />
-            <rect className="mark-in" x="7" y="10" width="14" height="8" />
-          </svg>
-          <span className="brand-name">BLINDPASS</span>
-        </div>
+    <div className="bp">
+      <div className="shell">
+        <header className="topbar">
+          <div className="brand">
+            <svg className="mark" viewBox="0 0 32 32" aria-hidden="true">
+              <rect x="4" y="6" width="24" height="20" />
+              <rect className="mark-in" x="9" y="12" width="14" height="8" />
+              <path className="mark-ok" d="M12 16h8" />
+            </svg>
+            <span className="brand-name">BLINDPASS</span>
+          </div>
 
-        <div className="mode-group">
           {devView && (
             <nav className="nav-tabs" aria-label="Developer views">
               <button
                 type="button"
                 className={devTab === 'lab' ? 'nav-tab nav-tab--active' : 'nav-tab'}
+                aria-current={devTab === 'lab' ? 'page' : undefined}
                 onClick={() => setDevTab('lab')}
               >
                 Wire &amp; Math
@@ -240,6 +242,7 @@ export function App() {
               <button
                 type="button"
                 className={devTab === 'sdk' ? 'nav-tab nav-tab--active' : 'nav-tab'}
+                aria-current={devTab === 'sdk' ? 'page' : undefined}
                 onClick={() => setDevTab('sdk')}
               >
                 Site SDK
@@ -247,6 +250,7 @@ export function App() {
               <button
                 type="button"
                 className={devTab === 'threat' ? 'nav-tab nav-tab--active' : 'nav-tab'}
+                aria-current={devTab === 'threat' ? 'page' : undefined}
                 onClick={() => setDevTab('threat')}
               >
                 Threat Model
@@ -254,185 +258,215 @@ export function App() {
             </nav>
           )}
 
-          <button
-            type="button"
-            className={devView ? 'btn btn--accent btn--sm' : 'btn btn--secondary btn--sm'}
-            aria-pressed={devView}
-            onClick={() => setDevView((prev) => !prev)}
-          >
-            {devView ? 'Exit Dev View' : 'Dev View'}
-          </button>
-        </div>
-      </header>
-      <hr className="rule" />
-
-      {!devView ? (
-        <section className="simple-hero">
-          <h1 className="simple-hero-title">
-            Prove you&#39;re 18+ without showing your ID.
-          </h1>
-          <p className="simple-hero-sub">
-            Your bank or DMV stamps 8 anonymous passes. Websites check a pass without seeing who
-            you are—and your bank never sees which websites you visit.
-          </p>
-        </section>
-      ) : (
-        <section className="hero">
-          <div>
-            <h1 className="hero-title">Dev View — RFC 9474 / 9577 / 9578</h1>
-            <p className="hero-sub">
-              Inspect blind RSA-2048 requests, unblinded 354-byte tokens, replay &amp; tamper
-              rejection, database collusion math, and the 0-dependency WebCrypto verifier SDK.
-            </p>
-          </div>
-
-          <div className="hero-controls">
-            <div className="preset-row" role="group" aria-label="Attribute claim presets">
-              {ATTRIBUTE_PRESETS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  disabled={busy || transportMode === 'http'}
-                  className={preset.id === p.id ? 'chip chip--active' : 'chip'}
-                  onClick={() => void bootPreset(p, transportMode)}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="control-strip">
-              <div className="batch-toggle" role="group" aria-label="Minting batch size">
+          <div className="mode-group">
+            {devView && liveHttpAvailable && (
+              <div className="batch-toggle" role="group" aria-label="Transport">
                 <button
                   type="button"
-                  className={batchSize === 8 ? 'batch-btn batch-btn--active' : 'batch-btn'}
-                  onClick={() => setBatchSize(8)}
+                  className={transportMode === 'wasm' ? 'batch-btn batch-btn--active' : 'batch-btn'}
+                  aria-pressed={transportMode === 'wasm'}
+                  disabled={busy}
+                  onClick={() => void bootPreset(preset, 'wasm')}
                 >
-                  Batch ×8 (Safe)
+                  Local WASM
                 </button>
                 <button
                   type="button"
-                  className={batchSize === 1 ? 'batch-btn batch-btn--active' : 'batch-btn'}
-                  onClick={() => setBatchSize(1)}
+                  className={transportMode === 'http' ? 'batch-btn batch-btn--active' : 'batch-btn'}
+                  aria-pressed={transportMode === 'http'}
+                  disabled={busy}
+                  onClick={() => void bootPreset(preset, 'http')}
                 >
-                  Single ×1 (Timing Risk)
+                  Live HTTP
                 </button>
               </div>
+            )}
 
-              {liveHttpAvailable && (
-                <div className="batch-toggle" role="group" aria-label="Execution transport">
-                  <button
-                    type="button"
-                    className={transportMode === 'wasm' ? 'batch-btn batch-btn--active' : 'batch-btn'}
-                    disabled={busy}
-                    onClick={() => void bootPreset(preset, 'wasm')}
-                  >
-                    Local WASM
-                  </button>
-                  <button
-                    type="button"
-                    className={transportMode === 'http' ? 'batch-btn batch-btn--active' : 'batch-btn'}
-                    disabled={busy}
-                    onClick={() => void bootPreset(preset, 'http')}
-                  >
-                    Live HTTP
-                  </button>
-                </div>
-              )}
-            </div>
+            <button
+              type="button"
+              className={devView ? 'btn btn--accent btn--sm' : 'btn btn--secondary btn--sm'}
+              aria-pressed={devView}
+              onClick={() => setDevView((prev) => !prev)}
+            >
+              {devView ? 'Exit Dev View' : 'Dev View'}
+            </button>
           </div>
-        </section>
-      )}
+        </header>
+        <hr className="rule" />
 
-      {errorMsg && (
-        <div className="record-card record-card--bad" role="alert">
-          <strong>Error:</strong> {errorMsg}
-        </div>
-      )}
+        {errorMsg && (
+          <div className="record-card record-card--bad" role="alert">
+            <strong>Error:</strong> {errorMsg}
+          </div>
+        )}
 
-      {devView && publicInfo && (
-        <div className="meta-bar">
-          <span className="meta-item">
-            Suite: <strong>RSABSSA-SHA384-PSS (2048-bit)</strong>
-          </span>
-          <span className="meta-item">
-            Token: <strong>354 B (0x0002)</strong>
-          </span>
-          <span className="meta-item">
-            Key ID: <strong>{publicInfo.token_key_id_hex.slice(0, 16)}…</strong>
-          </span>
-          <span className="meta-item">
-            Keygen: <strong>{metrics.keygenMs} ms</strong>
-          </span>
-          <span className="meta-item">
-            Storage: <strong>RAM-only</strong>
-          </span>
-        </div>
-      )}
+        {!publicInfo ? (
+          <main>
+            <p className="empty-note">Loading…</p>
+          </main>
+        ) : !devView ? (
+          <main>
+            <section className="intro">
+              <h1 className="simple-hero-title">
+                <span className="line">You already proved your age once.</span>{' '}
+                <span className="line">Stop uploading your ID to every website.</span>
+              </h1>
+              <p className="simple-hero-sub">
+                Your bank or DMV stamps 8 anonymous passes. Websites check a pass without seeing
+                who you are, and your bank never sees which websites you visit.
+              </p>
+            </section>
 
-      {!publicInfo ? (
-        <div className="empty-note">Loading…</div>
-      ) : !devView ? (
-        <SimpleStoryLab
-          subjectLabel={subjectLabel}
-          busy={busy}
-          metrics={metrics}
-          issuerLogs={issuerLogs}
-          wallet={wallet}
-          verifierLogs={verifierLogs}
-          auditReport={auditReport}
-          onWithdrawPasses={() => void handleMintBatch(true)}
-          onEnterSite={(site) => void handleRedeemAtSite(site)}
-          onReplaySite={(entry) => void handleReplayLast(entry)}
-          onTamperSite={(site) => void handleTamperTest(site)}
-          onRunSpyTest={handleRunAudit}
-          onReset={() => void bootPreset(ATTRIBUTE_PRESETS[0], transportMode)}
-          onOpenDevLab={() => openDevTab('lab')}
-          onOpenDevSdk={() => openDevTab('sdk')}
-        />
-      ) : devTab === 'lab' ? (
-        <>
-          <ThreePaneLab
-            publicInfo={publicInfo}
-            subjectLabel={subjectLabel}
-            onSubjectChange={setSubjectLabel}
-            batchSize={batchSize}
-            busy={busy}
-            metrics={metrics}
-            issuerLogs={issuerLogs}
-            wallet={wallet}
-            verifierLogs={verifierLogs}
-            onMintBatch={() => void handleMintBatch(false)}
-            onAddCrowd={() => void handleAddCrowd()}
-            onRedeemAtSite={(site) => void handleRedeemAtSite(site)}
-            onReplayLast={(entry) => void handleReplayLast(entry)}
-            onTamperTest={(site) => void handleTamperTest(site)}
-          />
-          <CollusionDrawer
-            issuerLogs={issuerLogs}
-            verifierLogs={verifierLogs}
-            report={auditReport}
-            onRunAudit={handleRunAudit}
-          />
-        </>
-      ) : devTab === 'sdk' ? (
-        <SdkPanel
-          publicInfo={publicInfo}
-          wallet={wallet}
-          onVerifyHeader={(hdr) =>
-            engineRef.current
-              ? engineRef.current.verifyExternalHeaderWithWebCrypto(hdr)
-              : Promise.resolve({ ok: false, detail: 'Engine not initialized' })
-          }
-        />
-      ) : (
-        <ThreatModelView />
-      )}
+            <SimpleStoryLab
+              subjectLabel={subjectLabel}
+              busy={busy}
+              metrics={metrics}
+              issuerLogs={issuerLogs}
+              wallet={wallet}
+              verifierLogs={verifierLogs}
+              auditReport={auditReport}
+              onWithdrawPasses={() => void handleMintBatch(true)}
+              onEnterSite={(site) => void handleRedeemAtSite(site)}
+              onReplaySite={(entry) => void handleReplayLast(entry)}
+              onTamperSite={(site) => void handleTamperTest(site)}
+              onRunSpyTest={handleRunAudit}
+              onReset={() => void bootPreset(ATTRIBUTE_PRESETS[0], transportMode)}
+              onOpenDevLab={() => openDevTab('lab')}
+              onOpenDevSdk={() => openDevTab('sdk')}
+            />
+          </main>
+        ) : devTab === 'lab' ? (
+          <main>
+            <section className="hero">
+              <div>
+                <h1 className="hero-title">RFC 9474 / 9577 / 9578 Wire Inspector</h1>
+                <p className="hero-sub">
+                  Watch every blinded request, RSA-2048 signature, replay block, tamper rejection,
+                  and database collusion test run live in Rust/WASM.
+                </p>
+              </div>
 
-      <footer className="footer">
-        <span>BLINDPASS · MIT</span>
-        <span>No accounts · No ID uploads · No database</span>
-      </footer>
+              <div className="hero-controls">
+                <div className="preset-row" role="group" aria-label="Attribute to prove">
+                  {ATTRIBUTE_PRESETS.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      disabled={busy || transportMode === 'http'}
+                      className={preset.id === p.id ? 'chip chip--active' : 'chip'}
+                      aria-pressed={preset.id === p.id}
+                      onClick={() => void bootPreset(p, transportMode)}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="control-strip">
+                  <div className="batch-toggle" role="group" aria-label="Minting batch size">
+                    <button
+                      type="button"
+                      className={batchSize === 8 ? 'batch-btn batch-btn--active' : 'batch-btn'}
+                      aria-pressed={batchSize === 8}
+                      onClick={() => setBatchSize(8)}
+                    >
+                      Batch ×8 (safe)
+                    </button>
+                    <button
+                      type="button"
+                      className={batchSize === 1 ? 'batch-btn batch-btn--active' : 'batch-btn'}
+                      aria-pressed={batchSize === 1}
+                      onClick={() => setBatchSize(1)}
+                    >
+                      Single ×1 (timing risk)
+                    </button>
+                  </div>
+                  <span>{preset.contextNote}</span>
+                </div>
+              </div>
+            </section>
+
+            <div className="meta-bar">
+              <span className="meta-item">
+                Suite <strong>RSABSSA-SHA384-PSS-Deterministic (2048-bit)</strong>
+              </span>
+              <span className="meta-item">
+                Token size <strong>354 bytes</strong>
+              </span>
+              <span className="meta-item">
+                Key ID <strong>{publicInfo.token_key_id_hex.slice(0, 16)}…</strong>
+              </span>
+              <span className="meta-item">
+                Keygen <strong>{metrics.keygenMs} ms</strong>
+              </span>
+              <span className="meta-item">
+                Transport <strong>{transportMode === 'http' ? 'Live HTTP' : 'Local WASM'}</strong>
+              </span>
+              <span className="meta-item">
+                Storage <strong>RAM only (0 cookies · 0 localStorage)</strong>
+              </span>
+            </div>
+
+            <ThreePaneLab
+              publicInfo={publicInfo}
+              subjectLabel={subjectLabel}
+              onSubjectChange={setSubjectLabel}
+              batchSize={batchSize}
+              busy={busy}
+              metrics={metrics}
+              issuerLogs={issuerLogs}
+              wallet={wallet}
+              verifierLogs={verifierLogs}
+              onMintBatch={() => void handleMintBatch(false)}
+              onAddCrowd={() => void handleAddCrowd()}
+              onRedeemAtSite={(site) => void handleRedeemAtSite(site)}
+              onReplayLast={(entry) => void handleReplayLast(entry)}
+              onTamperTest={(site) => void handleTamperTest(site)}
+            />
+            <CollusionDrawer
+              issuerLogs={issuerLogs}
+              verifierLogs={verifierLogs}
+              report={auditReport}
+              onRunAudit={handleRunAudit}
+            />
+          </main>
+        ) : devTab === 'sdk' ? (
+          <main>
+            <div className="view-head">
+              <h1 className="hero-title">Stop storing driver&#39;s licenses.</h1>
+              <p className="hero-sub">
+                One file verifies a BLINDPASS token on your server with native Web Crypto. No
+                vendor redirect, no ID database, no callback to the issuer.
+              </p>
+            </div>
+            <SdkPanel
+              publicInfo={publicInfo}
+              wallet={wallet}
+              onVerifyHeader={(hdr) =>
+                engineRef.current
+                  ? engineRef.current.verifyExternalHeaderWithWebCrypto(hdr)
+                  : Promise.resolve({ ok: false, detail: 'Engine not initialized' })
+              }
+            />
+          </main>
+        ) : (
+          <main>
+            <div className="view-head">
+              <h1 className="hero-title">What the math promises, and what it can&#39;t.</h1>
+              <p className="hero-sub">
+                Five guarantees that hold even if every party colludes, next to six limits that
+                cryptography alone does not solve.
+              </p>
+            </div>
+            <ThreatModelView />
+          </main>
+        )}
+
+        <footer className="footer">
+          <span>BLINDPASS · MIT License · Pure Rust/WASM + zero-dep WebCrypto SDK</span>
+          <span>No accounts · No ID uploads · No database</span>
+        </footer>
+      </div>
     </div>
   );
 }

@@ -24,138 +24,162 @@ export function CollusionDrawer({
     <section className="collusion-panel" aria-label="Issuer and website database collusion simulator">
       <div className="collusion-head">
         <div>
-          <h2>3. Simulate Secret Database Merger (Issuer + Websites Collude)</h2>
-          <p>
-            Merge the Issuer&#39;s complete issuance table with every Website&#39;s complete redemption table and try to trace a visit back to a real name.
+          <h2 className="collusion-title">
+            Simulate a secret database merger (issuer and websites collude)
+          </h2>
+          <p className="collusion-sub">
+            Merge the issuer&#39;s complete issuance table with every website&#39;s complete
+            redemption table and try to trace a visit back to a real name.
           </p>
         </div>
         <button
           type="button"
-          className="btn btn--secondary"
+          className="btn"
           disabled={issuerLogs.length === 0 || verifiedRedemptions.length === 0}
           onClick={onRunAudit}
         >
-          Run Live Collusion Audit ({issuerLogs.length} × {verifiedRedemptions.length})
+          Run collusion audit ({issuerLogs.length} × {verifiedRedemptions.length})
         </button>
       </div>
 
-      {report && (
-        <div className="collusion-body">
-          <div className="stat-grid">
-            <div className="stat-box">
-              <div className="stat-label">Cross-DB Pairs Tested</div>
-              <div className="stat-val">{report.pairs_tested}</div>
-            </div>
-            <div className="stat-box">
-              <div className="stat-label">Crypto Byte / Hash Matches</div>
-              <div className="stat-val stat-val--ok">
-                {report.exact_or_hash_matches} / {report.pairs_tested} (0.0%)
+      <div className="collusion-body">
+        {!report ? (
+          <p className="empty-note">
+            Mint tokens and redeem at one or more sites, then run the collusion audit to inspect
+            both merged tables side by side.
+          </p>
+        ) : (
+          <>
+            <div className="stat-grid">
+              <div className="stat-box">
+                <span className="stat-val">{report.pairs_tested}</span>
+                <span className="stat-label">cross-database pairs tested</span>
+              </div>
+              <div className="stat-box">
+                <span className="stat-val stat-val--ok">
+                  {report.exact_or_hash_matches} / {report.pairs_tested}
+                </span>
+                <span className="stat-label">byte or hash matches (0.0%)</span>
+              </div>
+              <div className="stat-box">
+                <span className="stat-val stat-val--ok">Unconditional</span>
+                <span className="stat-label">post-quantum privacy</span>
+              </div>
+              <div className="stat-box">
+                <span
+                  className={
+                    report.timing_risk_level === 'low'
+                      ? 'stat-val stat-val--ok'
+                      : report.timing_risk_level === 'elevated'
+                        ? 'stat-val stat-val--warn'
+                        : 'stat-val stat-val--bad'
+                  }
+                >
+                  {report.timing_risk_level.toUpperCase()}
+                </span>
+                <span className="stat-label">timing and crowd risk</span>
               </div>
             </div>
-            <div className="stat-box">
-              <div className="stat-label">Post-Quantum Privacy</div>
-              <div className="stat-val stat-val--ok">Unconditional</div>
-            </div>
-            <div className="stat-box">
-              <div className="stat-label">Timing / Crowd Risk</div>
-              <div
-                className={
-                  report.timing_risk_level === 'low'
-                    ? 'stat-val stat-val--ok'
-                    : report.timing_risk_level === 'elevated'
-                      ? 'stat-val stat-val--warn'
-                      : 'stat-val stat-val--bad'
-                }
-              >
-                {report.timing_risk_level.toUpperCase()}
-              </div>
-            </div>
-          </div>
 
-          <div className="finding-list">
-            {report.findings.map((f) => (
-              <div
-                key={f.check}
-                className={
-                  f.status === 'unlinked'
-                    ? 'record-card record-card--ok'
-                    : f.status === 'warning'
-                      ? 'record-card record-card--bad'
-                      : 'record-card'
-                }
-              >
-                <div className="record-top">
-                  <span>{f.check}</span>
-                  <span
-                    className={
-                      f.status === 'unlinked'
-                        ? 'pill pill--ok'
-                        : f.status === 'warning'
-                          ? 'pill pill--warn'
-                          : 'pill'
-                    }
-                  >
-                    {f.status.toUpperCase()}
-                  </span>
+            <div className="finding-list">
+              {report.findings.map((f) => (
+                <div
+                  key={f.check}
+                  className={
+                    f.status === 'unlinked'
+                      ? 'record-card record-card--ok'
+                      : f.status === 'warning'
+                        ? 'record-card record-card--bad'
+                        : 'record-card'
+                  }
+                >
+                  <div className="record-top">
+                    <span>{f.check}</span>
+                    <span
+                      className={
+                        f.status === 'unlinked'
+                          ? 'pill pill--ok'
+                          : f.status === 'warning'
+                            ? 'pill pill--warn'
+                            : 'pill'
+                      }
+                    >
+                      {f.status}
+                    </span>
+                  </div>
+                  <div className="hex-line">{f.detail}</div>
                 </div>
-                <div className="hex-line">{f.detail}</div>
-              </div>
-            ))}
-          </div>
-
-          <div className="merge-grid">
-            <div>
-              <div className="field-label">Issuer Database Dump (Knows Who, Not Where)</div>
-              <div className="table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Subject</th>
-                      <th>Blinded x&#39;</th>
-                      <th>Blind Sig s&#39;</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {issuerLogs.slice(0, 8).map((r) => (
-                      <tr key={r.issuance_id}>
-                        <td>{r.verified_subject.split('·')[0].trim()}</td>
-                        <td>{shortHex(r.blinded_msg_hex, 8, 6)}</td>
-                        <td>{shortHex(r.blind_sig_hex, 8, 6)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              ))}
             </div>
 
-            <div>
-              <div className="field-label">Merged Websites Dump (Knows Where, Not Who)</div>
-              <div className="table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Website</th>
-                      <th>Nonce</th>
-                      <th>Unblinded Sig s</th>
-                      <th>PII</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {verifiedRedemptions.slice(0, 8).map((v) => (
-                      <tr key={v.redemption_id}>
-                        <td>{v.site}</td>
-                        <td>{shortHex(v.nonce_hex, 8, 6)}</td>
-                        <td>{shortHex(v.authenticator_hex, 8, 6)}</td>
-                        <td>null</td>
+            <div className="merge-grid">
+              <div className="merge-col">
+                <h3 className="pane-sub-title">Issuer database dump (knows who, not where)</h3>
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th scope="col" className="col-a">
+                          Subject
+                        </th>
+                        <th scope="col" className="col-b">
+                          Blinded x&#8242;
+                        </th>
+                        <th scope="col" className="col-c">
+                          Blind sig s&#8242;
+                        </th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {issuerLogs.slice(0, 8).map((r) => (
+                        <tr key={r.issuance_id}>
+                          <th scope="row">{r.verified_subject.split('·')[0].trim()}</th>
+                          <td>{shortHex(r.blinded_msg_hex, 8, 6)}</td>
+                          <td>{shortHex(r.blind_sig_hex, 8, 6)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="merge-col">
+                <h3 className="pane-sub-title">Merged websites dump (knows where, not who)</h3>
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th scope="col" className="col-w">
+                          Website
+                        </th>
+                        <th scope="col" className="col-n">
+                          Nonce
+                        </th>
+                        <th scope="col" className="col-s">
+                          Unblinded sig s
+                        </th>
+                        <th scope="col" className="col-p">
+                          PII
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {verifiedRedemptions.slice(0, 8).map((v) => (
+                        <tr key={v.redemption_id}>
+                          <th scope="row">{v.site}</th>
+                          <td>{shortHex(v.nonce_hex, 8, 6)}</td>
+                          <td>{shortHex(v.authenticator_hex, 8, 6)}</td>
+                          <td>0 bytes</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </div>
     </section>
   );
 }

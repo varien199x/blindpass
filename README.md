@@ -1,8 +1,13 @@
 # BLINDPASS
 
-**Prove you're 18+. Show nobody your ID.**
+**You already proved your age once. Stop uploading your ID to every website.**
 
-BLINDPASS is an open-source, zero-database **IETF RFC 9474 / RFC 9577 / RFC 9578 (Privacy Pass Token Type `0x0002`)** implementation in **Rust + WebAssembly**, paired with an interactive **3-pane live Wire Inspector + Collusion Simulator** and a **zero-dependency WebCrypto verifier SDK** for websites.
+**[Try the live Rust/WASM demo →](https://varien199x.github.io/blindpass/)**
+
+![BLINDPASS Landing](docs/screenshots/blindpass-landing.png)
+![BLINDPASS Collusion Verdict](docs/screenshots/blindpass-verdict.png)
+
+BLINDPASS is an open-source, zero-database **IETF RFC 9474 / RFC 9577 / RFC 9578 (Privacy Pass Token Type `0x0002`)** implementation in **Rust + WebAssembly**, paired with a 3-click interactive proof, a **Dev View** RFC wire inspector, a **zero-dependency WebCrypto verifier SDK** for websites, and a **SQLite WAL scale-spending wallet**.
 
 ---
 
