@@ -1,0 +1,17 @@
+[package]
+name = "blindpass-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "WebAssembly bindings for BLINDPASS (RFC 9474 / RFC 9577 / RFC 9578 Privacy Pass)"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+base64.workspace = true
+blindpass-core = { path = "../blindpass-core" }
+hex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+wasm-bindgen = "0.2.130"

@@ -1,0 +1,17 @@
+[package]
+name = "blindpass-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "IETF RFC 9474 RSA Blind Signatures & RFC 9577/9578 Privacy Pass (Token Type 0x0002) core library"
+
+[dependencies]
+base64.workspace = true
+blind-rsa-signatures.workspace = true
+getrandom.workspace = true
+hex.workspace = true
+serde.workspace = true
+sha2.workspace = true
+subtle.workspace = true
+thiserror.workspace = true
+zeroize.workspace = true

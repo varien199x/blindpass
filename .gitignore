@@ -1,0 +1,8 @@
+/target
+/app/node_modules
+/app/dist
+/app/src/wasm
+/design-kit
+*.log
+.DS_Store
+Thumbs.db
