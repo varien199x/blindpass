@@ -9,7 +9,11 @@ import initWasm, {
   run_collusion_audit_json,
   tamper_token_b64url,
 } from '../wasm/blindpass_wasm.js';
-import { createBlindPassVerifier } from '../../../sdk/verifier';
+import {
+  createBlindPassVerifier,
+  parseAuthorizationHeader,
+  RedisSpendStore,
+} from '../../../sdk/verifier';
 
 beforeAll(async () => {
   const wasmPath = resolve(import.meta.dirname, '../wasm/blindpass_wasm_bg.wasm');
@@ -188,5 +192,90 @@ describe('BLINDPASS Rust/WASM <-> WebCrypto SDK RFC 9474 / 9577 / 9578 Interop',
     batch.free();
     issuer18.free();
     issuer21.free();
+  });
+
+  it('enforces atomic TOCTOU tombstones, RFC 9110/9577 header tolerance, and RedisSpendStore semantics', async () => {
+    const issuer = new WasmIssuer('18plus.issuer.local', 'age:18+');
+    const info = JSON.parse(issuer.public_info_json()) as {
+      issuer_name: string;
+      token_key_spki_b64url: string;
+      universal_challenge_b64url: string;
+    };
+    const batch = new WasmBlindBatch(
+      info.token_key_spki_b64url,
+      info.universal_challenge_b64url,
+      2,
+    );
+    const sum = JSON.parse(batch.summary_json()) as {
+      items: Array<{ token_request_b64url: string }>;
+    };
+    const signed = JSON.parse(
+      issuer.blind_sign_batch_json(
+        JSON.stringify(sum.items.map((i) => i.token_request_b64url)),
+      ),
+    ) as Array<{ token_response_b64url: string }>;
+    const toks = JSON.parse(
+      batch.finalize_json(JSON.stringify(signed.map((s) => s.token_response_b64url))),
+    ) as Array<{ token_b64url: string; authorization_header: string }>;
+
+    // 1. Concurrent TOCTOU race with 16 parallel callers -> exactly 1 succeeds
+    const verifier = await createBlindPassVerifier({
+      tokenKeySpkiB64url: info.token_key_spki_b64url,
+      issuerName: info.issuer_name,
+    });
+    const volley = await Promise.all(
+      Array.from({ length: 16 }, () =>
+        verifier.verifyAuthorizationHeader(toks[0].authorization_header),
+      ),
+    );
+    expect(volley.filter((r) => r.ok)).toHaveLength(1);
+    expect(volley.filter((r) => !r.ok && r.code === 'token_replay')).toHaveLength(15);
+
+    // 2. RFC 9110/9577 surface variants parse & verify cleanly; duplicate token= rejected
+    const variantHeader = `  privatetoken attr=age:18+, TOKEN = "${toks[1].token_b64url}" , pri="a,b=c" `;
+    expect(() => parseAuthorizationHeader(variantHeader)).not.toThrow();
+    expect(() =>
+      parseAuthorizationHeader(
+        `PrivateToken token=${toks[0].token_b64url}, token=${toks[1].token_b64url}`,
+      ),
+    ).toThrow(/duplicate/i);
+
+    // 3. RedisSpendStore atomic NX claim + confirm + Lua rollback contract
+    const kv = new Map<string, string>();
+    const fakeRedis = {
+      async set(key: string, val: string, opts: { NX?: boolean; XX?: boolean; EX?: number }) {
+        if (opts.NX && kv.has(key)) return null;
+        if (opts.XX && !kv.has(key)) return null;
+        kv.set(key, val);
+        return 'OK';
+      },
+      async eval(_script: string, opts: { keys: string[]; arguments: string[] }) {
+        if (kv.get(opts.keys[0]) === opts.arguments[0]) {
+          kv.delete(opts.keys[0]);
+          return 1;
+        }
+        return 0;
+      },
+    };
+    const redisStore = new RedisSpendStore(fakeRedis);
+    const redisVerifier = await createBlindPassVerifier({
+      tokenKeySpkiB64url: info.token_key_spki_b64url,
+      issuerName: info.issuer_name,
+      spendStore: redisStore,
+    });
+    // Tampered token claims then rolls back cleanly
+    const bad = tamper_token_b64url(toks[1].token_b64url, 140);
+    const badRes = await redisVerifier.verifyAuthorizationHeader(`PrivateToken token=${bad}`);
+    expect(badRes.ok).toBe(false);
+    expect(kv.size).toBe(0);
+
+    // Legitimate variant header verifies & promotes tombstone -> spent
+    const goodRes = await redisVerifier.verifyAuthorizationHeader(variantHeader);
+    expect(goodRes.ok).toBe(true);
+    expect(kv.size).toBe(1);
+    expect([...kv.values()][0]).toBe('spent');
+
+    batch.free();
+    issuer.free();
   });
 });

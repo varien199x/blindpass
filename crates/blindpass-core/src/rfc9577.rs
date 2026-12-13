@@ -404,9 +404,7 @@ impl Token {
         if s.len() > MAX_HEADER_BYTES {
             return Err(BlindPassError::WireFormat("Token base64url too long".into()));
         }
-        let raw = URL_SAFE_NO_PAD
-            .decode(s)
-            .map_err(|_| BlindPassError::WireFormat("invalid Token base64url".into()))?;
+        let raw = decode_base64url_lenient_pad(s)?;
         Self::from_bytes(&raw)
     }
 
@@ -415,23 +413,203 @@ impl Token {
         Ok(format!("PrivateToken token={}", self.to_base64url()?))
     }
 
-    /// Strict parser for RFC 9577 `Authorization: PrivateToken token=<b64url>`.
+    /// Strict RFC 9577 / RFC 9110 parser for `Authorization: PrivateToken <auth-params>`.
+    ///
+    /// Matches `sdk/verifier.ts` and the ecosystem `interop/header-corpus.json`:
+    /// - Case-insensitive scheme (`PrivateToken` / `privatetoken` / `PRIVATETOKEN`)
+    /// - Spaces/tabs around `=` and `,`, quoted or unquoted values
+    /// - Extra auth-params in any order (`attr=age:18+, token=..., pri="v1"`)
+    /// - Canonical optional trailing `=` base64url padding
+    /// - Rejects control chars, duplicate `token=` params, unclosed quotes, trailing commas.
     pub fn from_authorization_header(header: &str) -> Result<Self> {
         if header.len() > MAX_HEADER_BYTES {
             return Err(BlindPassError::WireFormat("Authorization header too long".into()));
         }
-        let trimmed = header.trim();
-        let rest = trimmed
-            .strip_prefix("PrivateToken ")
-            .ok_or_else(|| BlindPassError::WireFormat("missing PrivateToken scheme".into()))?
-            .trim();
-        let token_val = rest
-            .strip_prefix("token=")
-            .ok_or_else(|| BlindPassError::WireFormat("missing token= parameter".into()))?
-            .trim()
-            .trim_matches('"');
-        Self::from_base64url(token_val)
+        let bytes = header.as_bytes();
+        for &b in bytes {
+            if (b < 0x20 && b != b'\t') || b == 0x7f {
+                return Err(BlindPassError::WireFormat(
+                    "control character in Authorization header".into(),
+                ));
+            }
+        }
+
+        let len = bytes.len();
+        let mut i = 0usize;
+        let skip_ws = |idx: &mut usize| {
+            while *idx < len && (bytes[*idx] == b' ' || bytes[*idx] == b'\t') {
+                *idx += 1;
+            }
+        };
+
+        skip_ws(&mut i);
+        let scheme_start = i;
+        while i < len && bytes[i] != b' ' && bytes[i] != b'\t' {
+            i += 1;
+        }
+        let scheme = std::str::from_utf8(&bytes[scheme_start..i])
+            .map_err(|_| BlindPassError::WireFormat("non-UTF8 scheme".into()))?;
+        if !scheme.eq_ignore_ascii_case("PrivateToken") {
+            return Err(BlindPassError::WireFormat("missing PrivateToken scheme".into()));
+        }
+        if i >= len || (bytes[i] != b' ' && bytes[i] != b'\t') {
+            return Err(BlindPassError::WireFormat(
+                "missing whitespace after PrivateToken scheme".into(),
+            ));
+        }
+        skip_ws(&mut i);
+        if i >= len {
+            return Err(BlindPassError::WireFormat("missing auth parameters".into()));
+        }
+
+        let mut token_value: Option<String> = None;
+        let mut param_count = 0usize;
+
+        while i < len {
+            skip_ws(&mut i);
+            if i >= len {
+                break;
+            }
+            let name_start = i;
+            while i < len && is_http_tchar(bytes[i]) {
+                i += 1;
+            }
+            if i == name_start {
+                return Err(BlindPassError::WireFormat("invalid auth-param name".into()));
+            }
+            let name = std::str::from_utf8(&bytes[name_start..i])
+                .map_err(|_| BlindPassError::WireFormat("non-UTF8 param name".into()))?;
+
+            skip_ws(&mut i);
+            if i >= len || bytes[i] != b'=' {
+                return Err(BlindPassError::WireFormat("missing = in auth-param".into()));
+            }
+            i += 1;
+            skip_ws(&mut i);
+            if i >= len {
+                return Err(BlindPassError::WireFormat("missing auth-param value".into()));
+            }
+
+            let val: String = if bytes[i] == b'"' {
+                i += 1;
+                let mut out = String::new();
+                while i < len && bytes[i] != b'"' {
+                    if bytes[i] == b'\\' {
+                        i += 1;
+                        if i >= len {
+                            return Err(BlindPassError::WireFormat(
+                                "truncated escape in quoted-string".into(),
+                            ));
+                        }
+                    }
+                    out.push(bytes[i] as char);
+                    i += 1;
+                }
+                if i >= len || bytes[i] != b'"' {
+                    return Err(BlindPassError::WireFormat(
+                        "unterminated quoted-string".into(),
+                    ));
+                }
+                i += 1;
+                out
+            } else {
+                let val_start = i;
+                while i < len && bytes[i] != b',' && bytes[i] != b' ' && bytes[i] != b'\t' {
+                    if bytes[i] == b'"' {
+                        return Err(BlindPassError::WireFormat(
+                            "unexpected quote inside unquoted value".into(),
+                        ));
+                    }
+                    i += 1;
+                }
+                if i == val_start {
+                    return Err(BlindPassError::WireFormat("empty auth-param value".into()));
+                }
+                std::str::from_utf8(&bytes[val_start..i])
+                    .map_err(|_| BlindPassError::WireFormat("non-UTF8 param value".into()))?
+                    .to_string()
+            };
+
+            param_count += 1;
+            if name.eq_ignore_ascii_case("token") {
+                if token_value.is_some() {
+                    return Err(BlindPassError::WireFormat(
+                        "ambiguous duplicate token parameter".into(),
+                    ));
+                }
+                token_value = Some(val);
+            }
+
+            skip_ws(&mut i);
+            if i < len {
+                if bytes[i] != b',' {
+                    return Err(BlindPassError::WireFormat(
+                        "expected comma separator between auth-params".into(),
+                    ));
+                }
+                i += 1;
+                skip_ws(&mut i);
+                if i >= len {
+                    return Err(BlindPassError::WireFormat(
+                        "trailing comma in Authorization header".into(),
+                    ));
+                }
+            }
+        }
+
+        let token_str = if param_count == 0 {
+            None
+        } else {
+            token_value
+        }
+        .ok_or_else(|| BlindPassError::WireFormat("missing token= parameter".into()))?;
+
+        Self::from_base64url(&token_str)
     }
+}
+
+fn is_http_tchar(b: u8) -> bool {
+    b.is_ascii_alphanumeric()
+        || matches!(
+            b,
+            b'!' | b'#' | b'$' | b'%' | b'&' | b'\'' | b'*' | b'+' | b'-' | b'.' | b'^' | b'_' | b'`' | b'|' | b'~'
+        )
+}
+
+/// Decode RFC 4648 §5 base64url, accepting canonical optional trailing `=` padding.
+fn decode_base64url_lenient_pad(s: &str) -> Result<Vec<u8>> {
+    let clean = s.trim();
+    if clean.is_empty() {
+        return Err(BlindPassError::WireFormat("empty base64url".into()));
+    }
+    let has_pad = clean.ends_with('=');
+    if has_pad && clean.len() % 4 != 0 {
+        return Err(BlindPassError::WireFormat(
+            "non-canonical base64url padding length".into(),
+        ));
+    }
+    let unpadded = clean.trim_end_matches('=');
+    let pad_count = clean.len() - unpadded.len();
+    if pad_count > 2 {
+        return Err(BlindPassError::WireFormat("too many = padding bytes".into()));
+    }
+    let rem = unpadded.len() % 4;
+    if rem == 1 {
+        return Err(BlindPassError::WireFormat("invalid base64url length".into()));
+    }
+    let expected_pad = (4 - rem) % 4;
+    if has_pad && pad_count != expected_pad {
+        return Err(BlindPassError::WireFormat("incorrect base64url padding".into()));
+    }
+    if !unpadded
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    {
+        return Err(BlindPassError::WireFormat("invalid base64url character".into()));
+    }
+    URL_SAFE_NO_PAD
+        .decode(unpadded)
+        .map_err(|_| BlindPassError::WireFormat("invalid Token base64url".into()))
 }
 
 /// Compute RFC 9578 `token_key_id = SHA-256(spki_der)` and its last byte (`truncated_token_key_id`).

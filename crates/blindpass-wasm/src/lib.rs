@@ -224,15 +224,20 @@ impl WasmVerifier {
     }
 }
 
-/// Inspect any base64url RFC 9578 Token or `Authorization: PrivateToken ...` header.
+/// Inspect any base64url RFC 9578 Token or RFC 9577 `Authorization: PrivateToken ...` header.
 #[wasm_bindgen]
 pub fn inspect_token_json(input: &str) -> Result<String, JsValue> {
-    let trimmed = input.trim();
-    let token = if trimmed.starts_with("PrivateToken ") {
-        Token::from_authorization_header(trimmed).map_err(js_err)?
-    } else {
-        Token::from_base64url(trimmed).map_err(js_err)?
-    };
+    let token = Token::from_authorization_header(input)
+        .or_else(|_| Token::from_base64url(input.trim()))
+        .map_err(js_err)?;
+    let view = token_to_view(&token).map_err(js_err)?;
+    serde_json::to_string(&view).map_err(js_err)
+}
+
+/// Strictly parse an RFC 9577 `Authorization: PrivateToken ...` header via Rust core.
+#[wasm_bindgen]
+pub fn parse_authorization_header_json(header: &str) -> Result<String, JsValue> {
+    let token = Token::from_authorization_header(header).map_err(js_err)?;
     let view = token_to_view(&token).map_err(js_err)?;
     serde_json::to_string(&view).map_err(js_err)
 }

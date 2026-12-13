@@ -283,6 +283,64 @@ async fn serve_static(
     }
 }
 
+async fn one_shot_access(
+    State(st): State<Arc<ServerState>>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+) -> Response {
+    if !st.allow_request(addr.ip()) {
+        return no_store_json(
+            StatusCode::TOO_MANY_REQUESTS,
+            &ErrorReply {
+                error: "rate_limited",
+                detail: "too many verification requests".into(),
+            },
+        );
+    }
+
+    let emit_challenge = |code: &'static str, detail: String| {
+        let mut resp = no_store_json(
+            StatusCode::UNAUTHORIZED,
+            &ErrorReply {
+                error: code,
+                detail,
+            },
+        );
+        if let Ok(www) = st.issue_one_shot_challenge() {
+            if let Ok(val) = HeaderValue::from_str(&www) {
+                resp.headers_mut().insert(header::WWW_AUTHENTICATE, val);
+            }
+        }
+        resp
+    };
+
+    let Some(auth_val) = headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+    else {
+        return emit_challenge(
+            "token_required",
+            "Non-batchable one-shot redemption_context challenge issued".into(),
+        );
+    };
+
+    match st.redeem_one_shot(auth_val) {
+        Ok(token) => no_store_json(
+            StatusCode::OK,
+            &AccessGrantedReply {
+                access: "granted",
+                site: "one-shot".into(),
+                site_label: "Non-Batchable One-Shot Gate (32B redemption_context)",
+                verified_attribute: "age:18+",
+                identity_received: None,
+                token_nonce_hex: hex::encode(token.nonce),
+                site_spent_nonces: 1,
+            },
+        ),
+        Err((code, detail)) => emit_challenge(code, detail),
+    }
+}
+
 pub fn build_router(state: Arc<ServerState>) -> Router {
     Router::new()
         .route("/health", get(health))
@@ -292,6 +350,7 @@ pub fn build_router(state: Arc<ServerState>) -> Router {
         )
         .route("/api/issuer/info", get(issuer_info))
         .route("/api/issuer/issue-batch", post(issue_batch))
+        .route("/api/site/one-shot/access", get(one_shot_access))
         .route("/api/site/{site_id}/access", get(protected_site_access))
         .fallback(get(serve_static))
         .with_state(state)

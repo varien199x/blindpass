@@ -14,7 +14,7 @@ pub type BlindRsaPublicKey = PublicKey<Sha384, PSS, Deterministic>;
 pub type BlindRsaSecretKey = SecretKey<Sha384, PSS, Deterministic>;
 
 /// Maximum tokens allowed in a single batch issuance call (bounds CPU DoS).
-pub const MAX_BATCH_SIZE: usize = 32;
+pub const MAX_BATCH_SIZE: usize = 128;
 
 /// Well-known Privacy Pass Issuer Directory JSON (RFC 9578 Section 4).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

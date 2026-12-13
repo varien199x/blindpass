@@ -2,6 +2,7 @@
   "name": "blindpass",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "BLINDPASS — Unlinkable RFC 9474 / RFC 9577 / RFC 9578 Privacy Pass (Rust + WebAssembly + zero-dependency WebCrypto verifier SDK)",
   "scripts": {
     "build:wasm": "cargo build -p blindpass-wasm --target wasm32-unknown-unknown --release && wasm-bindgen --target web --out-dir app/src/wasm target/wasm32-unknown-unknown/release/blindpass_wasm.wasm",
@@ -10,6 +11,10 @@
     "build": "npm run build:wasm && npm run build:server && npm run build:app",
     "test:rust": "cargo test --workspace",
     "test:app": "npm --prefix app run test",
+    "test:toctou": "node tools/toctou-hammer/run.mjs",
+    "test:parser": "node tools/parser-differential/run.mjs",
+    "test:farm": "node tools/farm-client/integration.test.mjs",
+    "test:redteam": "npm run test:toctou && npm run test:parser && npm run test:farm",
     "test": "npm run test:rust && npm run test:app",
     "start": "node scripts/start.mjs"
   }

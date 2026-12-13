@@ -12,6 +12,8 @@ async fn main() {
     let mut issuer_name = "18plus.issuer.blindpass.local".to_string();
     let mut attribute = "age:18+".to_string();
     let mut open_browser = false;
+    let mut rate_rps: f64 = 15.0;
+    let mut rate_burst: f64 = 30.0;
 
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -43,6 +45,20 @@ async fn main() {
                     attribute = v;
                 }
             }
+            "--rps" => {
+                if let Some(v) = args.next() {
+                    if let Ok(r) = v.parse::<f64>() {
+                        rate_rps = r;
+                    }
+                }
+            }
+            "--burst" => {
+                if let Some(v) = args.next() {
+                    if let Ok(b) = v.parse::<f64>() {
+                        rate_burst = b;
+                    }
+                }
+            }
             "--open" => open_browser = true,
             _ => {}
         }
@@ -55,7 +71,13 @@ async fn main() {
         }
     }
 
-    let state = Arc::new(ServerState::new(&issuer_name, &attribute, static_dir));
+    let state = Arc::new(ServerState::new_with_limits(
+        &issuer_name,
+        &attribute,
+        static_dir,
+        rate_rps,
+        rate_burst,
+    ));
     let app = build_router(state);
 
     let addr_str = format!("{bind}:{port}");

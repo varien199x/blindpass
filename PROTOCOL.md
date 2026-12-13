@@ -77,3 +77,16 @@ Keeping the number of attribute keys small maximizes the anonymity set shared ac
 3. **Network / IP Metadata:** Blind tokens hide identity, not IP address or browser fingerprint. Combine with VPN, Tor, or OHTTP where network anonymity is needed.
 4. **Timing Correlation Without Batching:** Minting a single token and spending it immediately in a small crowd leaks wall-clock timing. Clients should batch-mint tokens upfront and redeem them later across a shared anonymity set.
 5. **Post-Quantum Unforgeability:** While *unlinkability* is unconditionally quantum-safe today, RSA-2048 *unforgeability* against a future cryptographically relevant quantum computer will require migrating to standardized lattice blind signatures once IETF standardizes them.
+6. **Resale & Wallet Farming (By Design):** Because batchable Privacy Pass tokens are intentionally bearer-like and unlinkable—just like physical cash—an eligible adult *can* warehouse batches in a wallet (such as `tools/farm-client/`) or transfer unused tokens. **Verifiers should not attempt to distinguish "human browsers" from automated wallets; they cannot, and that indistinguishability is the exact property that prevents tracking.** Abuse and resale mitigations belong strictly on the **Issuer** side:
+   - Per-enrollment issuance rate caps (e.g., weekly/monthly token quotas per verified account).
+   - Optional **non-batchable mode** (issuing a fresh 32-byte `redemption_context` per challenge for high-stakes one-shot actions so tokens cannot be stockpiled in advance).
+
+---
+
+## 5. Operational Recommendations
+
+1. **Daily-Rotating `redemption_context` Presets:** For origins that want to bound token hoarding while preserving cross-request batching within a day, derive a public, globally shared 32-byte `redemption_context = SHA-256("blindpass-epoch:" || YYYY-MM-DD)` (rotated once per UTC day). All users share the exact same daily context (preserving anonymity set size), while tokens minted yesterday expire automatically at midnight UTC without per-user tracking.
+2. **Issuer Key-Rotation Cadence:** Rotate attribute-scoped RSA-2048 keys on a predictable public schedule (e.g., 30–90 days) with an overlapping grace window of 7 days in `/.well-known/private-token-issuer-directory`. Frequent enough to bound key-compromise exposure and stale spent-nonce cache growth; coarse enough that thousands of users share each active key.
+3. **Publish the SHA-256 Hash of Your Current SPKI (`token_key_id`):** Issuers should publish the 32-byte `SHA-256(spki_der)` (`token_key_id`) across independent out-of-band channels (DNSSEC TXT record, transparency log, signed release notes) so verifiers can pin issuer keys without blindly trusting a single HTTPS fetch of `/.well-known/private-token-issuer-directory`.
+4. **Multi-Isolate Spend Stores:** Single-process verifiers can use `MemorySpendStore` (synchronous tombstone protection against event-loop TOCTOU). Multi-isolate serverless deployments (Cloudflare Workers, multi-replica Node/Kubernetes) **must** plug a shared atomic `SpendStore` (`RedisSpendStore` via `SET NX EX` or `WorkersKVSpendStore` via sharded Durable Objects—never eventually-consistent Workers KV).
+

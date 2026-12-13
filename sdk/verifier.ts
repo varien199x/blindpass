@@ -2,11 +2,21 @@
  * BLINDPASS Zero-Dependency RFC 9577 / RFC 9578 Privacy Pass Verifier SDK
  *
  * Works natively in Cloudflare Workers, Node.js 20+, Deno, Bun, and modern browsers
- * using only the standard Web Crypto API (`crypto.subtle`) — zero npm dependencies.
+ * using only the standard Web Crypto API (`crypto.subtle`) — zero mandatory dependencies.
  *
  * Verifies Token Type 0x0002 (Blind RSA 2048-bit, RSABSSA-SHA384-PSS-Deterministic, sLen=48)
- * with zero callbacks to the Issuer and zero user PII.
+ * with atomic SpendStore tombstone protection against concurrent TOCTOU double-redemption.
  */
+
+import { MemorySpendStore, type SpendStore } from './spend-store.ts';
+
+export { MemorySpendStore, RedisSpendStore, WorkersKVSpendStore } from './spend-store.ts';
+export type {
+  DurableObjectNamespaceLike,
+  DurableObjectStubLike,
+  RedisClientLike,
+  SpendStore,
+} from './spend-store.ts';
 
 export const TOKEN_TYPE_BLIND_RSA_2048 = 0x0002;
 export const RSA_2048_BYTES = 256;
@@ -49,13 +59,32 @@ export type VerifyResult =
       reason: string;
     };
 
+/**
+ * Decode RFC 4648 §5 base64url, tolerating canonical optional trailing `=` padding
+ * while rejecting whitespace, standard `+`/`/` characters, or malformed padding.
+ */
 export function base64UrlDecode(input: string): Uint8Array {
   const clean = input.trim();
-  if (!/^[A-Za-z0-9_-]+$/.test(clean)) {
+  if (clean.length === 0) {
+    throw new Error('empty base64url input');
+  }
+  if (!/^[A-Za-z0-9_-]+={0,2}$/.test(clean)) {
     throw new Error('invalid base64url characters');
   }
-  const padLen = (4 - (clean.length % 4)) % 4;
-  const b64 = clean.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat(padLen);
+  const hasPad = clean.endsWith('=');
+  if (hasPad && clean.length % 4 !== 0) {
+    throw new Error('non-canonical base64url padding length');
+  }
+  const unpadded = clean.replace(/=+$/, '');
+  const rem = unpadded.length % 4;
+  if (rem === 1) {
+    throw new Error('invalid base64url length');
+  }
+  const expectedPad = (4 - rem) % 4;
+  if (hasPad && clean.length - unpadded.length !== expectedPad) {
+    throw new Error('incorrect base64url padding count');
+  }
+  const b64 = unpadded.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat(expectedPad);
   const bin = atob(b64);
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) {
@@ -158,22 +187,131 @@ export function decodeTokenBytes(raw: Uint8Array): DecodedToken {
 }
 
 /**
- * Parse RFC 9577 `Authorization: PrivateToken token=<base64url>` header.
+ * Parse RFC 9577 / RFC 9110 `Authorization: PrivateToken <auth-params>` header.
+ *
+ * Accepts:
+ * - Case-insensitive scheme (`PrivateToken`, `privatetoken`, `PRIVATETOKEN`)
+ * - Optional spaces/tabs around `=` and `,`, leading/trailing whitespace
+ * - Quoted or unquoted values (`token="..."`, `pri="..."`)
+ * - Extra extension auth-params in any order (`attr=age:18+, token=..., pri="v1"`)
+ * - Canonical optional base64url trailing `=` padding
+ *
+ * Rejects (anti-smuggling / anti-differential):
+ * - Control characters (`0x00..0x1f`, `0x7f` including CR/LF)
+ * - Ambiguous duplicate `token=` parameters (`token=A, token=B`)
+ * - Unclosed quotes, malformed parameter syntax, or oversized (>4096 B) headers
  */
 export function parseAuthorizationHeader(header: string): DecodedToken {
   if (header.length > 4096) {
     throw new Error('Authorization header exceeds maximum length');
   }
-  const trimmed = header.trim();
-  if (!trimmed.startsWith('PrivateToken ')) {
+  for (let i = 0; i < header.length; i++) {
+    const c = header.charCodeAt(i);
+    if ((c < 0x20 && c !== 0x09) || c === 0x7f) {
+      throw new Error('control character in Authorization header');
+    }
+  }
+
+  let i = 0;
+  const len = header.length;
+  const skipWs = () => {
+    while (i < len && (header[i] === ' ' || header[i] === '\t')) i++;
+  };
+
+  skipWs();
+  const schemeStart = i;
+  while (i < len && header[i] !== ' ' && header[i] !== '\t') i++;
+  const scheme = header.slice(schemeStart, i);
+  if (scheme.toLowerCase() !== 'privatetoken') {
     throw new Error('missing PrivateToken auth scheme');
   }
-  const rest = trimmed.slice('PrivateToken '.length).trim();
-  if (!rest.startsWith('token=')) {
+  if (i >= len || (header[i] !== ' ' && header[i] !== '\t')) {
+    throw new Error('missing whitespace after PrivateToken scheme');
+  }
+  skipWs();
+  if (i >= len) {
+    throw new Error('missing auth parameters');
+  }
+
+  let tokenValue: string | null = null;
+  let paramCount = 0;
+
+  while (i < len) {
+    skipWs();
+    if (i >= len) break;
+
+    // Parse RFC 9110 token name (tchar)
+    const nameStart = i;
+    while (i < len && /^[!#$%&'*+\-.^_`|~0-9A-Za-z]$/.test(header[i])) i++;
+    const name = header.slice(nameStart, i).toLowerCase();
+    if (name.length === 0) {
+      throw new Error('invalid auth-param name');
+    }
+
+    skipWs();
+    if (i >= len || header[i] !== '=') {
+      throw new Error('missing = in auth-param');
+    }
+    i++; // consume '='
+    skipWs();
+    if (i >= len) {
+      throw new Error('missing auth-param value');
+    }
+
+    let val = '';
+    if (header[i] === '"') {
+      i++; // opening quote
+      while (i < len && header[i] !== '"') {
+        if (header[i] === '\\') {
+          i++;
+          if (i >= len) throw new Error('truncated escape in quoted-string');
+        }
+        val += header[i++];
+      }
+      if (i >= len || header[i] !== '"') {
+        throw new Error('unterminated quoted-string in auth-param');
+      }
+      i++; // closing quote
+    } else {
+      const valStart = i;
+      while (i < len && header[i] !== ',' && header[i] !== ' ' && header[i] !== '\t') {
+        if (header[i] === '"') {
+          throw new Error('unexpected quote inside unquoted auth-param value');
+        }
+        i++;
+      }
+      val = header.slice(valStart, i);
+      if (val.length === 0) {
+        throw new Error('empty auth-param value');
+      }
+    }
+
+    paramCount++;
+    if (name === 'token') {
+      if (tokenValue !== null) {
+        throw new Error('ambiguous duplicate token parameter');
+      }
+      tokenValue = val;
+    }
+
+    skipWs();
+    if (i < len) {
+      if (header[i] !== ',') {
+        throw new Error('expected comma separator between auth-params');
+      }
+      i++; // consume ','
+      skipWs();
+      if (i >= len) {
+        throw new Error('trailing comma in Authorization header');
+      }
+    }
+  }
+
+  if (paramCount === 0 || tokenValue === null) {
     throw new Error('missing token= parameter');
   }
-  const val = rest.slice('token='.length).trim().replace(/^"|"$/g, '');
-  return decodeTokenBytes(base64UrlDecode(val));
+
+  return decodeTokenBytes(base64UrlDecode(tokenValue));
 }
 
 /**
@@ -201,14 +339,13 @@ export function normalizeSpkiForWebCrypto(spkiDer: Uint8Array): Uint8Array {
   if (bitStringOffset + 4 >= spkiDer.length || spkiDer[bitStringOffset] !== 0x03) {
     throw new Error('malformed RSASSA-PSS SPKI BIT STRING');
   }
-  // Skip BIT STRING tag + 3-byte length (0x03 0x82 hi lo), keeping leading 0x00 unused-bits byte
   const rawBitContent = spkiDer.slice(bitStringOffset + 4);
   const header = new Uint8Array([
-    0x30, 0x82, 0x00, 0x00, // outer SEQUENCE length
-    0x30, 0x0d,             // AlgorithmIdentifier SEQUENCE (13 bytes)
-    0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, // rsaEncryption OID
-    0x05, 0x00,             // NULL
-    0x03, 0x82, 0x00, 0x00, // BIT STRING length
+    0x30, 0x82, 0x00, 0x00,
+    0x30, 0x0d,
+    0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01,
+    0x05, 0x00,
+    0x03, 0x82, 0x00, 0x00,
   ]);
   const outerLen = 15 + 4 + rawBitContent.length;
   header[2] = (outerLen >> 8) & 0xff;
@@ -229,8 +366,18 @@ export interface BlindPassVerifierOptions {
   issuerName: string;
   /** Optional origin_info (empty string for universal batchable attribute passes). */
   originInfo?: string;
-  /** Bounded single-use replay cache size (default: 65536). */
+  /** Optional 32-byte redemption_context for non-batchable one-shot challenges. */
+  redemptionContext?: Uint8Array;
+  /** Bounded single-use replay cache size when using the default MemorySpendStore (default: 65536). */
   maxSpentNonces?: number;
+  /**
+   * Pluggable atomic SpendStore for single-use replay protection.
+   * Defaults to `MemorySpendStore` (single-isolate atomicity only; use `RedisSpendStore`
+   * or `WorkersKVSpendStore` (Durable Object) in multi-isolate production deployments).
+   */
+  spendStore?: SpendStore;
+  /** Pending tombstone TTL in seconds (default: 30). Prevents crashed verifiers from poisoning keys. */
+  claimTtlSeconds?: number;
 }
 
 export interface BlindPassVerifier {
@@ -243,7 +390,7 @@ export interface BlindPassVerifier {
 }
 
 /**
- * Create a publicly verifiable RFC 9578 Privacy Pass verifier with bounded replay protection.
+ * Create a publicly verifiable RFC 9578 Privacy Pass verifier with atomic tombstone replay protection.
  * Zero callbacks to the Issuer. Zero user PII.
  */
 export async function createBlindPassVerifier(
@@ -256,6 +403,7 @@ export async function createBlindPassVerifier(
   const challengeBytes = encodeTokenChallenge({
     issuerName: options.issuerName,
     originInfo: options.originInfo ?? '',
+    redemptionContext: options.redemptionContext,
   });
   const challengeB64url = base64UrlEncode(challengeBytes);
   const expectedChallengeDigest = await sha256(challengeBytes);
@@ -273,9 +421,10 @@ export async function createBlindPassVerifier(
     ['verify'],
   );
 
-  const maxSpent = Math.max(1, options.maxSpentNonces ?? 65_536);
-  const spentSet = new Set<string>();
-  const spentQueue: string[] = [];
+  const store: SpendStore =
+    options.spendStore ??
+    new MemorySpendStore({ maxEntries: Math.max(1, options.maxSpentNonces ?? 65_536) });
+  const claimTtlSeconds = Math.max(1, options.claimTtlSeconds ?? 30);
 
   async function verifyAuthorizationHeader(
     header: string | null | undefined,
@@ -299,15 +448,6 @@ export async function createBlindPassVerifier(
       };
     }
 
-    const nonceHex = bytesToHex(token.nonce);
-    if (spentSet.has(nonceHex)) {
-      return {
-        ok: false,
-        code: 'token_replay',
-        reason: 'Token nonce already redeemed (replay blocked)',
-      };
-    }
-
     if (!constantTimeEqual(token.tokenKeyId, tokenKeyId)) {
       return {
         ok: false,
@@ -324,19 +464,40 @@ export async function createBlindPassVerifier(
       };
     }
 
-    const sigCopy = new Uint8Array(token.authenticator.byteLength);
-    sigCopy.set(token.authenticator);
-    const inputCopy = new Uint8Array(token.authenticatorInput.byteLength);
-    inputCopy.set(token.authenticatorInput);
+    const nonceHex = bytesToHex(token.nonce);
 
-    const valid = await crypto.subtle.verify(
-      { name: 'RSA-PSS', saltLength: 48 },
-      cryptoKey,
-      sigCopy.buffer,
-      inputCopy.buffer,
-    );
+    // CRITICAL TOCTOU FIX: Atomically claim a tombstone BEFORE any async crypto yield.
+    // With MemorySpendStore this runs synchronously before returning a Promise; with
+    // RedisSpendStore / Durable Object it executes an atomic NX / single-threaded claim.
+    const claimed = await store.claimOnce(nonceHex, claimTtlSeconds);
+    if (!claimed) {
+      return {
+        ok: false,
+        code: 'token_replay',
+        reason: 'Token nonce already claimed or redeemed (replay blocked)',
+      };
+    }
+
+    let valid = false;
+    try {
+      const sigCopy = new Uint8Array(token.authenticator.byteLength);
+      sigCopy.set(token.authenticator);
+      const inputCopy = new Uint8Array(token.authenticatorInput.byteLength);
+      inputCopy.set(token.authenticatorInput);
+
+      valid = await crypto.subtle.verify(
+        { name: 'RSA-PSS', saltLength: 48 },
+        cryptoKey,
+        sigCopy.buffer,
+        inputCopy.buffer,
+      );
+    } catch (err) {
+      await store.rollback(nonceHex);
+      throw err;
+    }
 
     if (!valid) {
+      await store.rollback(nonceHex);
       return {
         ok: false,
         code: 'invalid_signature',
@@ -344,20 +505,14 @@ export async function createBlindPassVerifier(
       };
     }
 
-    // Validate-all-before-mutate: only record nonce after cryptographic verification succeeds
-    if (spentSet.size >= maxSpent) {
-      const oldest = spentQueue.shift();
-      if (oldest) spentSet.delete(oldest);
-    }
-    spentSet.add(nonceHex);
-    spentQueue.push(nonceHex);
+    await store.confirm(nonceHex);
 
     return {
       ok: true,
       nonceHex,
       tokenKeyIdHex,
       challengeDigestHex: bytesToHex(token.challengeDigest),
-      spentCount: spentSet.size,
+      spentCount: store.spentCount ? store.spentCount() : 0,
     };
   }
 

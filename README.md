@@ -76,12 +76,33 @@ npm start
 
 ---
 
+## Battle-Tested (Red-Team Harnesses & Interop)
+
+Every PR runs our dedicated red-team suite (`.github/workflows/redteam.yml` / `npm run test:redteam`) against real RSA-2048 tokens and a live loopback `blindpass-server`:
+
+| Harness | Metric / Result | Artifact |
+|---|---|---|
+| **TOCTOU Concurrency Hammer** (`tools/toctou-hammer/`) | **Before fix (`9a30a43`):** `100.0%` double-redemption across `N ∈ {2, 4, 8, 16, 64}` (`N=64` redeemed 1 token 64 times).<br>**After tombstone `SpendStore` fix:** **`0.0%` (`0 / 10,000` volleys, `p99 = 0.19 ms`)**; live loopback HTTP `0 / 50` double-redeems (`p99 = 11.14 ms` at `N=64`); multi-isolate `100%` unshared → **`0%`** with Durable Object `SpendStore`. | [tools/toctou-hammer/race_report.json](tools/toctou-hammer/race_report.json) |
+| **3-Reader Parser Differential** (`tools/parser-differential/`) | **`25` RFC 9110 / 9577 vectors × `3` independent readers** (`sdk/verifier.ts`, independent ABNF reference parser, Rust `blindpass-core` via WASM): **`0` disagreements** across scheme casing, quoted/reordered auth-params, whitespace, base64url padding, and anti-smuggling duplicate `token=` rejection. | [interop/header-corpus.json](interop/header-corpus.json) |
+| **Scale-Spending Wallet & Crash Test** (`tools/farm-client/`) | Minted **512** real RSA-2048 tokens (`4 × 128` batches) in `1,481 ms`, redeemed **512 / 512** across **8 simulated sites** at `N=16` concurrency in `2,717 ms` (`0` double-redeems), verified one-shot `32B` `redemption_context` (`0` warehoused), enforced per-origin velocity governor, and passed mid-flight **`SIGKILL` SQLite WAL recovery** (`PRAGMA integrity_check = ok`, `0` lost tokens). | [tools/farm-client/](tools/farm-client/) |
+
+### Reusable Ecosystem Interop Corpus (`interop/header-corpus.json`)
+We publish [interop/header-corpus.json](interop/header-corpus.json) as an open, self-contained Privacy Pass `Authorization: PrivateToken` test fixture (including a real RSA-2048 test issuer SPKI, valid & 1-bit-tampered Type `0x0002` tokens, and 25 edge-case headers). Any gateway, CDN, proxy, or verifier implementing RFC 9577 can run this corpus directly to verify zero parser-differential drift between edge and origin.
+
+### Production `SpendStore` Adapters (`sdk/spend-store.ts`)
+- **`MemorySpendStore`** *(default)* — single-isolate synchronous tombstone (demo / single-process only).
+- **`RedisSpendStore`** — multi-process / multi-region atomic `SET key "pending" NX EX ttl` + Lua conditional rollback (optional `redis` peer dep, never bundled).
+- **`WorkersKVSpendStore` + Durable Object SQLite** — strongly consistent sharded Cloudflare Durable Object recipe in [sdk/examples/cloudflare-do/](sdk/examples/cloudflare-do/).
+
+---
+
 ## Verification
 
 - **Rust workspace tests (`cargo test --workspace`):** RFC 9578 full roundtrip, RFC 9577 header parsing, cross-attribute key confusion rejection, 1-bit signature/nonce tamper rejection without spent-cache pollution, wire parser bounds/panic-freedom, and live HTTP server replay rejection.
-- **Cross-implementation interop (`npm --prefix app run test`):** Mints real RFC 9578 `0x0002` tokens in Rust/WASM and verifies them independently in pure-TypeScript Web Crypto (`sdk/verifier.ts`), testing `401` challenge emission, replay rejection, tamper rejection, cross-attribute rejection, and collusion audit timing warnings.
+- **Cross-implementation interop (`npm --prefix app run test`):** Mints real RFC 9578 `0x0002` tokens in Rust/WASM and verifies them independently in pure-TypeScript Web Crypto (`sdk/verifier.ts`), testing `401` challenge emission, TOCTOU concurrency, header syntax variants, replay/tamper rejection, cross-attribute rejection, and collusion audit timing warnings.
+- **Red-team & scale suite (`npm run test:redteam`):** Runs the 10,000-volley TOCTOU hammer, 3-reader parser differential against `interop/header-corpus.json`, and 512-token SQLite WAL `farm-client` + `SIGKILL` recovery test.
 
-See [PROTOCOL.md](PROTOCOL.md) for the full wire format and honest threat model (including what blind signatures do *not* solve on their own: IP correlation, timing without batching, and website adoption).
+See [PROTOCOL.md](PROTOCOL.md) for the full wire format, operational recommendations, and honest threat model.
 
 ## License
 

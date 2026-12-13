@@ -1,0 +1,55 @@
+name: Red-Team Harnesses & Scale Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  redteam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install wasm-bindgen-cli
+        run: cargo install --locked wasm-bindgen-cli --version 0.2.130
+
+      - name: Build WASM & release blindpass-server
+        run: |
+          cargo build -p blindpass-wasm --target wasm32-unknown-unknown --release --locked
+          wasm-bindgen --target web --out-dir app/src/wasm target/wasm32-unknown-unknown/release/blindpass_wasm.wasm
+          cargo build -p blindpass-server --release --locked
+
+      - name: Deliverable 1 — 10,000-Volley TOCTOU Hammer
+        run: npm run test:toctou
+
+      - name: Deliverable 2 — 3-Reader RFC 9577 Parser Differential
+        run: npm run test:parser
+
+      - name: Deliverable 3 — 512-Token SQLite WAL Farm-Client & SIGKILL Recovery
+        run: npm run test:farm
+
+      - name: Upload Red-Team Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blindpass-redteam-reports
+          path: |
+            tools/toctou-hammer/race_report.json
+            tools/parser-differential/differential_report.json
+            interop/header-corpus.json

@@ -1,0 +1,215 @@
+{
+  "schema": "blindpass-rfc9577-header-corpus-v1",
+  "standard": "IETF RFC 9110 + RFC 9577 + RFC 9578 (Token Type 0x0002)",
+  "description": "Reusable cross-implementation Privacy Pass Authorization header test fixture for verifying zero parser-differential drift between gateways, proxies, and verifiers.",
+  "issuer": {
+    "issuer_name": "corpus.issuer.blindpass.local",
+    "attribute": "age:18+",
+    "token_type": 2,
+    "token_key_spki_b64url": "MIIBUjA9BgkqhkiG9w0BAQowMKANMAsGCWCGSAFlAwQCAqEaMBgGCSqGSIb3DQEBCDALBglghkgBZQMEAgKiAwIBMAOCAQ8AMIIBCgKCAQEAwZ0ZfyfbG2lYeJrgNLG0S1eNZ631DmNU-8JkexQ4KAc_3-Jmq3HNglizvA6hVaW97AOkCbrTtX5FZwNm_gHlEX4HFPkIbVHrSq1vpgn7QMjjkTF5EAPyaGzr_VSrRlfIE4UOEShCq2laxKDNEH2H3atfGMiMw4z9t-YsrgSEr0lJq-4V6ParXNWDnGOMXFhUOh5bzbVDdirY4RkapmKAKgGPMWCtgL6YKr9XzIXWJ3uJmlFJNKcagI1rqQuV1Y0oh00slIk7M75L0fYgFrpKUC8a5oSkKEzz7HNZDNHA48N5XlDzYlNY_kmwNZ-YI05Ojtpu5T79y6hUloIGD17ZIwIDAQAB",
+    "universal_challenge_b64url": "AAIAHWNvcnB1cy5pc3N1ZXIuYmxpbmRwYXNzLmxvY2FsAAAA",
+    "token_key_id_hex": "9dba55becdf30215bb688cd7c5ac67c1dca042db4e886f8cf3ab4c9afdcb4f70"
+  },
+  "cases": [
+    {
+      "id": "canonical-unquoted",
+      "category": "canonical",
+      "header": "PrivateToken token=AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO",
+      "expected_parse": true,
+      "expected_verify": true,
+      "rationale": "Canonical RFC 9577 §2.2 Authorization header"
+    },
+    {
+      "id": "scheme-lowercase",
+      "category": "scheme-casing",
+      "header": "privatetoken token=AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO",
+      "expected_parse": true,
+      "expected_verify": true,
+      "rationale": "HTTP auth-scheme is case-insensitive per RFC 9110 §11.1"
+    },
+    {
+      "id": "scheme-uppercase",
+      "category": "scheme-casing",
+      "header": "PRIVATETOKEN token=AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO",
+      "expected_parse": true,
+      "expected_verify": true,
+      "rationale": "Uppercase HTTP auth-scheme per RFC 9110 §11.1"
+    },
+    {
+      "id": "scheme-mixedcase",
+      "category": "scheme-casing",
+      "header": "pRiVaTeToKeN token=AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO",
+      "expected_parse": true,
+      "expected_verify": true,
+      "rationale": "Mixed-case HTTP auth-scheme per RFC 9110 §11.1"
+    },
+    {
+      "id": "param-name-uppercase",
+      "category": "param-casing",
+      "header": "PrivateToken TOKEN=AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO",
+      "expected_parse": true,
+      "expected_verify": true,
+      "rationale": "Auth-param names are case-insensitive per RFC 9110 §11.2"
+    },
+    {
+      "id": "quoted-token-value",
+      "category": "quoting",
+      "header": "PrivateToken token=\"AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO\"",
+      "expected_parse": true,
+      "expected_verify": true,
+      "rationale": "Quoted auth-param value per RFC 9110 §11.2"
+    },
+    {
+      "id": "whitespace-leading-trailing-tabs",
+      "category": "whitespace",
+      "header": "  \t PrivateToken \t token=AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO  \t",
+      "expected_parse": true,
+      "expected_verify": true,
+      "rationale": "Leading/trailing SP and HTAB around scheme and parameter"
+    },
+    {
+      "id": "whitespace-around-equals",
+      "category": "whitespace",
+      "header": "PrivateToken token = \"AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO\"",
+      "expected_parse": true,
+      "expected_verify": true,
+      "rationale": "Optional whitespace around = in auth-param"
+    },
+    {
+      "id": "extra-params-after",
+      "category": "extra-params",
+      "header": "PrivateToken token=AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO, attr=age:18+, pri=\"v1\"",
+      "expected_parse": true,
+      "expected_verify": true,
+      "rationale": "Unknown extension auth-params after token= ignored per RFC 9110"
+    },
+    {
+      "id": "extra-params-before-and-after",
+      "category": "extra-params",
+      "header": "PrivateToken attr=age:18+ , token = \"AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO\" , pri = \"a,b=c\"",
+      "expected_parse": true,
+      "expected_verify": true,
+      "rationale": "Extension auth-params in arbitrary order including quoted comma/equals"
+    },
+    {
+      "id": "valid-syntax-1bit-tamper",
+      "category": "crypto-reject",
+      "header": "PrivateToken token=AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EI7dcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO",
+      "expected_parse": true,
+      "expected_verify": false,
+      "rationale": "Syntactically valid 354-byte Token with 1-bit flipped signature must parse then fail RSA-PSS verify"
+    },
+    {
+      "id": "duplicate-token-different-values",
+      "category": "multi-token-smuggling",
+      "header": "PrivateToken token=AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO, token=AAL35zvWoyEThCLAF0SG95CdSYscTJ4vLHqZcy2O_xVBlTYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3ArnVVZ8sNROko4KDHhl1ZMNNNXvSBeoRunrNidSU1yxs5CvbGTSmteNOGnCLzw6vGFmdsA18iQa1ncEo1iEYyjbOAWMj6ecyu4qymgkJLAsBksoPZXSBr09FrhckF4VXF3uMQo2sYu1uTGif2-bp5PIqpYFVgFMq6396y60WiDK9CzaIngEnkoDESpON1VUdh1KfzRkVxZLsi-HKDbxVE91JGYGxyidV4h8Vw3CC_3DXvUtOgB0-WNnP_PTlMQWi3s0mZKVXVFGAjdvZNSqYfR3W4kV0TWf5E8jAXxgT42eSdki-kdewxNMpd2bu0xO8EmbcHPRyvEsAZhLOWmh3Uv",
+      "expected_parse": false,
+      "expected_verify": false,
+      "rationale": "Ambiguous duplicate token= invites first-wins vs last-wins gateway/app parser smuggling"
+    },
+    {
+      "id": "duplicate-token-same-value",
+      "category": "multi-token-smuggling",
+      "header": "PrivateToken token=AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO, token=AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO",
+      "expected_parse": false,
+      "expected_verify": false,
+      "rationale": "Duplicate token= parameter rejected unconditionally"
+    },
+    {
+      "id": "multi-credential-header",
+      "category": "multi-token-smuggling",
+      "header": "PrivateToken token=AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO, PrivateToken token=AAL35zvWoyEThCLAF0SG95CdSYscTJ4vLHqZcy2O_xVBlTYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3ArnVVZ8sNROko4KDHhl1ZMNNNXvSBeoRunrNidSU1yxs5CvbGTSmteNOGnCLzw6vGFmdsA18iQa1ncEo1iEYyjbOAWMj6ecyu4qymgkJLAsBksoPZXSBr09FrhckF4VXF3uMQo2sYu1uTGif2-bp5PIqpYFVgFMq6396y60WiDK9CzaIngEnkoDESpON1VUdh1KfzRkVxZLsi-HKDbxVE91JGYGxyidV4h8Vw3CC_3DXvUtOgB0-WNnP_PTlMQWi3s0mZKVXVFGAjdvZNSqYfR3W4kV0TWf5E8jAXxgT42eSdki-kdewxNMpd2bu0xO8EmbcHPRyvEsAZhLOWmh3Uv",
+      "expected_parse": false,
+      "expected_verify": false,
+      "rationale": "Comma-chained multiple PrivateToken credentials rejected to prevent gateway/app divergence"
+    },
+    {
+      "id": "spurious-base64-padding-on-354b",
+      "category": "base64-padding",
+      "header": "PrivateToken token=AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO=",
+      "expected_parse": false,
+      "expected_verify": false,
+      "rationale": "354 bytes is divisible by 3 (472 base64url chars); trailing = is non-canonical"
+    },
+    {
+      "id": "wrong-scheme-bearer",
+      "category": "invalid-syntax",
+      "header": "Bearer token=AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO",
+      "expected_parse": false,
+      "expected_verify": false,
+      "rationale": "Non-PrivateToken auth scheme"
+    },
+    {
+      "id": "missing-token-param",
+      "category": "invalid-syntax",
+      "header": "PrivateToken attr=age:18+, pri=\"v1\"",
+      "expected_parse": false,
+      "expected_verify": false,
+      "rationale": "Valid PrivateToken scheme without token= parameter"
+    },
+    {
+      "id": "unclosed-quote",
+      "category": "invalid-syntax",
+      "header": "PrivateToken token=\"AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO",
+      "expected_parse": false,
+      "expected_verify": false,
+      "rationale": "Unterminated quoted-string"
+    },
+    {
+      "id": "trailing-comma",
+      "category": "invalid-syntax",
+      "header": "PrivateToken token=AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO,",
+      "expected_parse": false,
+      "expected_verify": false,
+      "rationale": "Dangling trailing comma"
+    },
+    {
+      "id": "crlf-header-injection",
+      "category": "injection",
+      "header": "PrivateToken token=AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO\r\nX-Bypass: true",
+      "expected_parse": false,
+      "expected_verify": false,
+      "rationale": "CR/LF control characters rejected"
+    },
+    {
+      "id": "nul-byte-injection",
+      "category": "injection",
+      "header": "PrivateToken token=AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO\u0000",
+      "expected_parse": false,
+      "expected_verify": false,
+      "rationale": "NUL control character rejected"
+    },
+    {
+      "id": "truncated-353-bytes",
+      "category": "wire-bounds",
+      "header": "PrivateToken token=AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNI",
+      "expected_parse": false,
+      "expected_verify": false,
+      "rationale": "353-byte token (1 byte short of RFC 9578 Type 0x0002)"
+    },
+    {
+      "id": "unsupported-token-type-0001",
+      "category": "wire-bounds",
+      "header": "PrivateToken token=AAGVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO",
+      "expected_parse": false,
+      "expected_verify": false,
+      "rationale": "Token type 0x0001 rejected by Type 0x0002 verifier"
+    },
+    {
+      "id": "standard-base64-not-url",
+      "category": "base64-alphabet",
+      "header": "PrivateToken token=AAKVW7wasX4SEJjNBWRK0/x1X1AP/C3P4+G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG+M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ+CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo+UcHgeghjp9YcjNSqIZy4X2/S0XlTmgaHNKO",
+      "expected_parse": false,
+      "expected_verify": false,
+      "rationale": "Standard base64 (+ or /) rejected; RFC 9577 requires base64url"
+    },
+    {
+      "id": "oversized-header-5000b",
+      "category": "dos-bounds",
+      "header": "PrivateToken pri=\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", token=AAKVW7wasX4SEJjNBWRK0_x1X1AP_C3P4-G4kpZ9oK1duDYS2uJshp9CIagyTQlSFdhM7eymzOgIzZMqHMQRCyqhnbpVvs3zAhW7aIzXxaxnwdygQttOiG-M86tMmv3LT3B22w9Hjv0cEPhxJzJ2PhBVd2OTa8SEAHdIG1TA0EDD8BDyQ-CW8a0efNkEibtN2jpaus0EIrdcHJ1KyN11isdNzSn2YZpHhWud7ffTCKTv123Fr40vCKA4UqYBvYCe9hqzxAfiiDdxXV37fDzekxOfprsDoyqGIas8qKlfSZcofDrgu4vVYMjOIER71PIHlGnwkjxjDExsjIDt7nOG71I73hVrYtfEwoK0gK7fqffVd7fiEeEz3CS1KZIbYskypyR219t2bpC9XTNsBLwtpOjN91eFOHkiMo1OX6qHAwngUQx0k5fo-UcHgeghjp9YcjNSqIZy4X2_S0XlTmgaHNKO",
+      "expected_parse": false,
+      "expected_verify": false,
+      "rationale": "Header exceeding 4096-byte hard ceiling rejected"
+    }
+  ]
+}
