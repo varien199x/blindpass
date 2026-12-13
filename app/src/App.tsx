@@ -17,11 +17,12 @@ import { CollusionDrawer } from './components/CollusionDrawer';
 import { SdkPanel } from './components/SdkPanel';
 import { ThreatModelView } from './components/ThreatModelView';
 
-type TabId = 'simple' | 'lab' | 'sdk' | 'threat';
+type DevTabId = 'lab' | 'sdk' | 'threat';
 
 export function App() {
   const engineRef = useRef<BlindPassEngine | null>(null);
-  const [tab, setTab] = useState<TabId>('simple');
+  const [devView, setDevView] = useState(false);
+  const [devTab, setDevTab] = useState<DevTabId>('lab');
   const [preset, setPreset] = useState<AttributePreset>(ATTRIBUTE_PRESETS[0]);
   const [subjectLabel, setSubjectLabel] = useState(ATTRIBUTE_PRESETS[0].defaultSubject);
   const [batchSize, setBatchSize] = useState<number>(8);
@@ -210,6 +211,11 @@ export function App() {
     setAuditReport(report);
   }
 
+  function openDevTab(target: DevTabId) {
+    setDevTab(target);
+    setDevView(true);
+  }
+
   return (
     <div className="shell">
       <header className="topbar">
@@ -219,89 +225,64 @@ export function App() {
             <rect className="mark-in" x="7" y="10" width="14" height="8" />
           </svg>
           <span className="brand-name">BLINDPASS</span>
-          {tab !== 'simple' && (
-            <span className="brand-spec">RFC 9474 · 9577 · 9578</span>
-          )}
         </div>
 
-        <nav className="nav-tabs" aria-label="Primary views">
-          <button
-            type="button"
-            className={tab === 'simple' ? 'nav-tab nav-tab--active' : 'nav-tab'}
-            onClick={() => setTab('simple')}
-          >
-            Try It (3 Clicks)
-          </button>
-          <button
-            type="button"
-            className={tab === 'lab' ? 'nav-tab nav-tab--active' : 'nav-tab'}
-            onClick={() => setTab('lab')}
-          >
-            Inspect Crypto
-          </button>
-          <button
-            type="button"
-            className={tab === 'sdk' ? 'nav-tab nav-tab--active' : 'nav-tab'}
-            onClick={() => setTab('sdk')}
-          >
-            For Websites (SDK)
-          </button>
-          <button
-            type="button"
-            className={tab === 'threat' ? 'nav-tab nav-tab--active' : 'nav-tab'}
-            onClick={() => setTab('threat')}
-          >
-            Threat Model
-          </button>
-        </nav>
-
         <div className="mode-group">
-          {tab === 'lab' && liveHttpAvailable ? (
-            <div className="batch-toggle" role="group" aria-label="Execution transport">
+          {devView && (
+            <nav className="nav-tabs" aria-label="Developer views">
               <button
                 type="button"
-                className={transportMode === 'wasm' ? 'batch-btn batch-btn--active' : 'batch-btn'}
-                disabled={busy}
-                onClick={() => void bootPreset(preset, 'wasm')}
+                className={devTab === 'lab' ? 'nav-tab nav-tab--active' : 'nav-tab'}
+                onClick={() => setDevTab('lab')}
               >
-                Local WASM
+                Wire &amp; Math
               </button>
               <button
                 type="button"
-                className={transportMode === 'http' ? 'batch-btn batch-btn--active' : 'batch-btn'}
-                disabled={busy}
-                onClick={() => void bootPreset(preset, 'http')}
+                className={devTab === 'sdk' ? 'nav-tab nav-tab--active' : 'nav-tab'}
+                onClick={() => setDevTab('sdk')}
               >
-                Live HTTP Server
+                Site SDK
               </button>
-            </div>
-          ) : (
-            <span className="pill pill--ok">Real Rust/WASM · Zero Tracking</span>
+              <button
+                type="button"
+                className={devTab === 'threat' ? 'nav-tab nav-tab--active' : 'nav-tab'}
+                onClick={() => setDevTab('threat')}
+              >
+                Threat Model
+              </button>
+            </nav>
           )}
+
+          <button
+            type="button"
+            className={devView ? 'btn btn--accent btn--sm' : 'btn btn--secondary btn--sm'}
+            aria-pressed={devView}
+            onClick={() => setDevView((prev) => !prev)}
+          >
+            {devView ? 'Exit Dev View' : 'Dev View'}
+          </button>
         </div>
       </header>
       <hr className="rule" />
 
-      {tab === 'simple' ? (
+      {!devView ? (
         <section className="simple-hero">
           <h1 className="simple-hero-title">
-            You already proved your age once.<br />
-            Stop uploading your ID to every website.
+            Prove you&#39;re 18+ without showing your ID.
           </h1>
           <p className="simple-hero-sub">
-            BLINDPASS turns an institution that already knows you&#39;re 18+ into an ATM for
-            anonymous passes. Websites never see your ID, and your bank never sees which websites
-            you visit.
+            Your bank or DMV stamps 8 anonymous passes. Websites check a pass without seeing who
+            you are—and your bank never sees which websites you visit.
           </p>
         </section>
       ) : (
         <section className="hero">
           <div>
-            <h1 className="hero-title">Prove you&#39;re 18+. Show nobody your ID.</h1>
+            <h1 className="hero-title">Dev View — RFC 9474 / 9577 / 9578</h1>
             <p className="hero-sub">
-              Full <strong>RFC 9474 / 9577 / 9578 (Token Type 0x0002)</strong> wire inspector.
-              Inspect every blinded request, RSA-2048 signature, replay block, tamper rejection,
-              and database collusion test live in Rust/WASM.
+              Inspect blind RSA-2048 requests, unblinded 354-byte tokens, replay &amp; tamper
+              rejection, database collusion math, and the 0-dependency WebCrypto verifier SDK.
             </p>
           </div>
 
@@ -314,7 +295,6 @@ export function App() {
                   disabled={busy || transportMode === 'http'}
                   className={preset.id === p.id ? 'chip chip--active' : 'chip'}
                   onClick={() => void bootPreset(p, transportMode)}
-                  title={p.contextNote}
                 >
                   {p.label}
                 </button>
@@ -322,7 +302,6 @@ export function App() {
             </div>
 
             <div className="control-strip">
-              <span>{preset.contextNote}</span>
               <div className="batch-toggle" role="group" aria-label="Minting batch size">
                 <button
                   type="button"
@@ -335,11 +314,31 @@ export function App() {
                   type="button"
                   className={batchSize === 1 ? 'batch-btn batch-btn--active' : 'batch-btn'}
                   onClick={() => setBatchSize(1)}
-                  title="Demonstrates why unbatched immediate spending creates timing correlation"
                 >
                   Single ×1 (Timing Risk)
                 </button>
               </div>
+
+              {liveHttpAvailable && (
+                <div className="batch-toggle" role="group" aria-label="Execution transport">
+                  <button
+                    type="button"
+                    className={transportMode === 'wasm' ? 'batch-btn batch-btn--active' : 'batch-btn'}
+                    disabled={busy}
+                    onClick={() => void bootPreset(preset, 'wasm')}
+                  >
+                    Local WASM
+                  </button>
+                  <button
+                    type="button"
+                    className={transportMode === 'http' ? 'batch-btn batch-btn--active' : 'batch-btn'}
+                    disabled={busy}
+                    onClick={() => void bootPreset(preset, 'http')}
+                  >
+                    Live HTTP
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -351,13 +350,13 @@ export function App() {
         </div>
       )}
 
-      {tab !== 'simple' && publicInfo && (
+      {devView && publicInfo && (
         <div className="meta-bar">
           <span className="meta-item">
-            Suite: <strong>RSABSSA-SHA384-PSS-Deterministic (2048-bit)</strong>
+            Suite: <strong>RSABSSA-SHA384-PSS (2048-bit)</strong>
           </span>
           <span className="meta-item">
-            Token Size: <strong>354 bytes</strong>
+            Token: <strong>354 B (0x0002)</strong>
           </span>
           <span className="meta-item">
             Key ID: <strong>{publicInfo.token_key_id_hex.slice(0, 16)}…</strong>
@@ -366,14 +365,14 @@ export function App() {
             Keygen: <strong>{metrics.keygenMs} ms</strong>
           </span>
           <span className="meta-item">
-            Storage: <strong>RAM-only (0 cookies · 0 localStorage)</strong>
+            Storage: <strong>RAM-only</strong>
           </span>
         </div>
       )}
 
       {!publicInfo ? (
-        <div className="empty-note">Starting cryptographic engine in Rust/WASM…</div>
-      ) : tab === 'simple' ? (
+        <div className="empty-note">Loading…</div>
+      ) : !devView ? (
         <SimpleStoryLab
           subjectLabel={subjectLabel}
           busy={busy}
@@ -388,10 +387,10 @@ export function App() {
           onTamperSite={(site) => void handleTamperTest(site)}
           onRunSpyTest={handleRunAudit}
           onReset={() => void bootPreset(ATTRIBUTE_PRESETS[0], transportMode)}
-          onOpenTechLab={() => setTab('lab')}
-          onOpenSdk={() => setTab('sdk')}
+          onOpenDevLab={() => openDevTab('lab')}
+          onOpenDevSdk={() => openDevTab('sdk')}
         />
-      ) : tab === 'lab' ? (
+      ) : devTab === 'lab' ? (
         <>
           <ThreePaneLab
             publicInfo={publicInfo}
@@ -416,7 +415,7 @@ export function App() {
             onRunAudit={handleRunAudit}
           />
         </>
-      ) : tab === 'sdk' ? (
+      ) : devTab === 'sdk' ? (
         <SdkPanel
           publicInfo={publicInfo}
           wallet={wallet}
@@ -431,8 +430,8 @@ export function App() {
       )}
 
       <footer className="footer">
-        <span>BLINDPASS v0.1.0 · MIT License · Pure Rust/WASM + Zero-Dep WebCrypto SDK</span>
-        <span>Privacy is information-theoretic · No accounts · No tracking · No database</span>
+        <span>BLINDPASS · MIT</span>
+        <span>No accounts · No ID uploads · No database</span>
       </footer>
     </div>
   );

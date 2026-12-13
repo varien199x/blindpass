@@ -298,6 +298,16 @@ code {
   cursor: not-allowed;
 }
 
+.btn--accent {
+  border-color: var(--azure-line);
+  background: var(--azure-tint);
+  color: var(--azure-ink);
+}
+
+.btn--accent:hover:not(:disabled) {
+  background: rgba(56, 189, 248, .22);
+}
+
 .btn--secondary {
   border-color: var(--hairline-strong);
   background: var(--wash);
@@ -1207,6 +1217,13 @@ code {
 }
 
 @media (max-width: 560px) {
+  .btn {
+    white-space: normal;
+    text-align: center;
+    padding: 8px 12px;
+    line-height: 1.3;
+  }
+
   .simple-hero-title {
     font-size: 32px;
     line-height: 38px;
